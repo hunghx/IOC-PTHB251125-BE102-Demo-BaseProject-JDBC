@@ -2,50 +2,76 @@ package ra.edu.bussiness.impl;
 
 import ra.edu.bussiness.IProductService;
 import ra.edu.model.Product;
+import ra.edu.util.ConnectionDB;
 
+import java.math.BigDecimal;
+import java.sql.Connection;
+import java.sql.Date;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.*;
 
 public class ProductServiceImpl implements IProductService {
-    private final static List<Product> products = new ArrayList<>();
-    static {
-        products.add(new Product("P001","IPhone 14 Pro",499.99f,99, LocalDateTime.now(), null));
-        products.add(new Product("P002","IPhone 15 Pro",699.99f,99, LocalDateTime.now(), null));
-        products.add(new Product("P003","IPhone 17 Pro",999.99f,99, LocalDateTime.now(), null));
-        products.add(new Product("P004","IPhone 8 Pro",19.99f,99, LocalDateTime.now(), null));
-        products.add(new Product("P005","IPhone xs",99.99f,99, LocalDateTime.now(), null));
-    }
+
     @Override
     public void add(Product product) {
-        products.add(product);
+        try(
+                Connection conn = ConnectionDB.getConnection();
+                PreparedStatement pre = conn.prepareStatement("INSERT INTO PRODUCTs values (?,?,?,?,?,?)");
+        ){
+            pre.setString(1, product.getId());
+            pre.setString(2, product.getName());
+            pre.setBigDecimal(3, BigDecimal.valueOf(product.getPrice()));
+            pre.setInt(4, product.getQuantity());
+            pre.setDate(5, new Date(new java.util.Date().getTime()));
+            pre.setDate(6, null);
+
+            pre.executeUpdate();
+
+        }catch (SQLException e){
+            e.printStackTrace();
+        }
     }
 
     @Override
     public void update(Product product, String id) {
-        products.set(products.indexOf(findById(id)), product);
     }
 
     @Override
     public void delete(String id) {
-        Product p = findById(id);
-        if (p != null) {
-            products.remove(p);
-        }
+
     }
 
     @Override
     public Product findById(String id) {
-        for(Product product:products){
-            if (product.getId().equals(id)){
-                return product;
-            }
-        }
         return null;
     }
 
     @Override
     public List<Product> findAll() {
-        return products;
+        List<Product> list = new ArrayList<>();
+        try(
+                Connection conn = ConnectionDB.getConnection();
+                PreparedStatement pre = conn.prepareStatement("Select * from products");
+        ){
+            ResultSet rs = pre.executeQuery();
+            while (rs.next()){
+                Product p = new Product(
+                        rs.getString("id"),
+                        rs.getString("name"),
+                        rs.getBigDecimal("price").doubleValue(),
+                        rs.getInt("quantity"),
+                        rs.getTimestamp("create_at").toLocalDateTime(),
+                        rs.getTimestamp("create_at").toLocalDateTime()
+                );
+                list.add(p);
+            }
+        }catch (SQLException e){
+            e.printStackTrace();
+        }
+        return list;
     }
 
     @Override
@@ -55,37 +81,11 @@ public class ProductServiceImpl implements IProductService {
 
     @Override
     public boolean existById(String id) {
-        for (Product product:products){
-            if (product.getId().equals(id)){
-                return true;
-            }
-        };
-        return false;
+return false;
     }
 
     @Override
     public Map<String, Integer> statisticsProduct() {
-        Map<String, Integer> map = new TreeMap();
-        // lập qua từng sp và kiểm tra khaongr giá
-        for (Product product:products){
-            String type = "";
-            if (product.getPrice()<20){
-                type = "Hàng giá rẻ";
-            } else if (product.getPrice()<200) {
-                type = "Hàng rep 1:1";
-            }else {
-                type= "Hàng Auth";
-            }
-
-            // kiê tra tồn tai
-            if (map.containsKey(type)){
-                // tăng số lượng
-                map.put(type, map.get(type) + 1);
-            }else {
-                // tạo mới sô lượng ban đầu = 1
-                map.put(type, 1);
-            }
-        }
-        return map;
+        return null;
     }
 }
